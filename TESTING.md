@@ -4,11 +4,7 @@ This file feeds the repo's GitHub issues. Each `###` entry under **Known bugs** 
 
 ## Known bugs
 
-### Vanilla loot tables use a deprecated Paper method · #2
-
-Filling from a vanilla or datapack table uses Paper's `LootTable.fillInventory`, which is deprecated. It still works on Paper 26.4 build 61 but may stop working in a later build.
-
-- Move to the replacement API when Paper documents one, and check `vanilla:` tables after every Paper update.
+None known.
 
 ## To test
 

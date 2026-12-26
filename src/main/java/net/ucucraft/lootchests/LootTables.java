@@ -170,7 +170,7 @@ public final class LootTables {
         if (table.vanilla() != null) {
             LootTable vanilla = Bukkit.getLootTable(table.vanilla());
             if (vanilla == null) log.warning("Loot table " + table.vanilla() + " not found (table " + table.name() + ")");
-            else vanilla.fillInventory(inventory, new Random(random.nextLong()), new LootContext.Builder(location).build());
+            else vanilla.fillInventory(inventory, new LootContext.Builder(location).build());
         }
         for (Drop drop : table.drops().roll(random, table.rollsMin(), table.rollsMax())) {
             int amount = drop.min() >= drop.max() ? drop.min() : random.nextInt(drop.min(), drop.max() + 1);
