@@ -4,21 +4,21 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Function;
 import java.util.logging.Logger;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.loot.LootContext;
 import org.bukkit.loot.LootTable;
-import org.bukkit.persistence.PersistentDataType;
 
 /** Loot tables from tables.yml. */
 public final class LootTables {
@@ -28,22 +28,14 @@ public final class LootTables {
     public record Table(String name, NamespacedKey vanilla, int rollsMin, int rollsMax, Weighted<Drop> drops,
                         Long respawn, Long noise) {}
 
-    private static final NamespacedKey TRIM_PATTERN = new NamespacedKey("ucucraftskills", "trim_pattern");
     private final File file;
     private final Logger log;
-    private final Function<String, Component> templateName;
     private YamlConfiguration yaml;
     private Map<String, Table> tables = Map.of();
 
     public LootTables(File file, Logger log) {
-        this(file, log, Component::text);
-    }
-
-    /** templateName turns a Skills pattern id into the display name of its paper template. */
-    public LootTables(File file, Logger log, Function<String, Component> templateName) {
         this.file = file;
         this.log = log;
-        this.templateName = templateName;
     }
 
     public void load() {
@@ -73,12 +65,13 @@ public final class LootTables {
             ItemStack item = null;
             if (e.get("item") instanceof ItemStack stack) item = stack;
             else if (e.get("item") instanceof Map<?, ?> map) item = deserialize(map, where);
-            else if (e.get("pattern") != null) item = template(String.valueOf(e.get("pattern")).toLowerCase(Locale.ROOT));
+            else if (e.get("pattern") != null) item = template(String.valueOf(e.get("pattern")).toLowerCase(Locale.ROOT), where);
+            else if (e.get("book") != null) item = book(String.valueOf(e.get("book")).toLowerCase(Locale.ROOT), where);
             else if (e.get("material") != null) {
                 Material m = Material.matchMaterial(String.valueOf(e.get("material")));
                 if (m == null || !m.isItem()) log.warning(where + ": unknown material " + e.get("material"));
                 else item = new ItemStack(m);
-            } else log.warning(where + ": needs material, item or pattern");
+            } else log.warning(where + ": needs material, item, pattern or book");
             if (item == null) continue;
             int[] amount = range(e.get("amount"), 1);
             int weight = e.get("weight") instanceof Number n ? n.intValue() : 1;
@@ -90,16 +83,25 @@ public final class LootTables {
             duration(t, "respawn", name), duration(t, "noise", name));
     }
 
-    /** A Runesmith template: the vanilla trim template when one exists, else tagged paper for the Skills trim table. */
-    private ItemStack template(String id) {
-        Material vanilla = Material.matchMaterial(id + "_armor_trim_smithing_template");
-        if (vanilla != null) return new ItemStack(vanilla);
-        var item = new ItemStack(Material.PAPER);
-        item.editMeta(meta -> {
-            meta.displayName(templateName.apply(id).decoration(TextDecoration.ITALIC, false));
-            meta.setEnchantmentGlintOverride(true);
-            meta.getPersistentDataContainer().set(TRIM_PATTERN, PersistentDataType.STRING, id);
-        });
+    /** A vanilla armor trim template by its pattern. */
+    private ItemStack template(String id, String where) {
+        Material trim = Material.matchMaterial(id + "_armor_trim_smithing_template");
+        if (trim == null) log.warning(where + ": unknown armor trim pattern " + id);
+        return trim == null ? null : new ItemStack(trim);
+    }
+
+    /** An enchanted book: the finds a table never gives at any level, the others at I. */
+    private ItemStack book(String id, String where) {
+        NamespacedKey key = NamespacedKey.fromString(id);
+        Enchantment enchantment = key == null ? null
+            : RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).get(key);
+        if (enchantment == null) {
+            log.warning(where + ": unknown enchantment " + id);
+            return null;
+        }
+        int level = enchantment.isTreasure() ? 1 + ThreadLocalRandom.current().nextInt(enchantment.getMaxLevel()) : 1;
+        var item = new ItemStack(Material.ENCHANTED_BOOK);
+        item.editMeta(EnchantmentStorageMeta.class, meta -> meta.addStoredEnchant(enchantment, level, true));
         return item;
     }
 

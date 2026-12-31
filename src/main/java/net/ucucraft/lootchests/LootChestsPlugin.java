@@ -29,8 +29,7 @@ public final class LootChestsPlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         if (!new File(getDataFolder(), "tables.yml").exists()) saveResource("tables.yml", false);
-        var tables = new LootTables(new File(getDataFolder(), "tables.yml"), getLogger(), id ->
-                lang.plain("template-name", "name", Character.toUpperCase(id.charAt(0)) + id.substring(1)));
+        var tables = new LootTables(new File(getDataFolder(), "tables.yml"), getLogger());
         var chests = new ChestRegistry(new File(getDataFolder(), "chests.yml"), getLogger());
         service = new LootService(chests, tables, getLogger());
         chests.load();

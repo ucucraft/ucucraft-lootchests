@@ -40,6 +40,8 @@ tables:
 
 Precedence for respawn and noise: the chest (`/lootchest set <table> <respawn> <noise>`), then the table, then `config.yml`.
 
+An entry is a `material`, a saved `item`, a `pattern` (a vanilla armor trim such as `spire`) or a `book` (an enchanted book such as `mending`: the ones no table gives come at any level, others at I).
+
 To add custom items, hold one and run `/lootchest additem <table> <weight> [min] [max]`. The whole item is saved, including its name, enchantments and plugin data such as the UCUCraft Items `ucucraftitems:item_id` tag, so lockpicks and other custom items drop working. A plain item is saved as `material:`. Saving rewrites `tables.yml` and drops its comments.
 
 ## Commands
